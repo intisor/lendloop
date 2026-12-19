@@ -1,0 +1,40 @@
+{
+  "name": "LendLoop - 03 Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "error-trigger",
+      "name": "Workflow Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const err = $input.first().json;\n// Sanitize: log workflow & node metadata only, never dump headers or secrets\nconst sanitized = {\n  timestamp: new Date().toISOString(),\n  workflowName: err?.workflow?.name || 'unknown',\n  executionId: err?.execution?.id || 'unknown',\n  lastNodeExecuted: err?.execution?.lastNodeExecuted || 'unknown',\n  errorMessage: err?.execution?.error?.message || 'Unknown workflow error'\n};\nconsole.error('[LendLoop n8n Error]', JSON.stringify(sanitized));\nreturn [{ json: sanitized }];"
+      },
+      "id": "sanitize-error",
+      "name": "Sanitize & Log Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    }
+  ],
+  "connections": {
+    "Workflow Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Sanitize & Log Failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

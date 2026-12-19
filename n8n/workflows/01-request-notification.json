@@ -1,0 +1,108 @@
+{
+  "name": "LendLoop - 01 Request Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop-request-event",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "webhook-trigger",
+      "name": "Borrow Request Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\n\nconst secret = $env.LENDLOOP_WEBHOOK_SECRET;\nif (!secret) {\n  throw new Error('LENDLOOP_WEBHOOK_SECRET is not set in n8n environment');\n}\n\nconst headers = $input.first().json.headers || {};\nconst timestamp = headers['x-lendloop-timestamp'] || headers['X-LendLoop-Timestamp'];\nconst signature = headers['x-lendloop-signature'] || headers['X-LendLoop-Signature'];\nconst rawBody = $input.first().json.rawBody || JSON.stringify($input.first().json.body || {});\n\nif (!timestamp || !signature) {\n  throw new Error('Unauthorized: missing HMAC signature or timestamp header');\n}\n\nconst skew = Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp));\nif (!Number.isFinite(skew) || skew > 300) {\n  throw new Error('Unauthorized: webhook timestamp outside 5-minute replay window');\n}\n\nconst expected = 'sha256=' + crypto\n  .createHmac('sha256', secret)\n  .update(`${timestamp}.${rawBody}`)\n  .digest('hex');\n\nconst sigBuf = Buffer.from(String(signature).trim(), 'utf8');\nconst expBuf = Buffer.from(expected, 'utf8');\nif (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {\n  throw new Error('Unauthorized: invalid HMAC signature');\n}\n\nconst body = typeof $input.first().json.body === 'string'\n  ? JSON.parse($input.first().json.body)\n  : ($input.first().json.body || {});\n\n// Data minimization: pass forward ONLY the fields needed to render the notification\nreturn [{\n  json: {\n    eventType: body.eventType,\n    loanId: body.loanId,\n    toolName: body.toolName,\n    status: body.status,\n    startDate: body.startDate,\n    endDate: body.endDate,\n    recipientRole: body.recipientRole,\n    recipientName: body.recipientName,\n    recipientEmail: body.recipientEmail,\n    actorName: body.actorName,\n    subject: `[LendLoop] ${body.toolName}: ${body.status}`,\n    message: `Hi ${body.recipientName}, ${body.actorName} updated the borrow request for \"${body.toolName}\" (${body.startDate} to ${body.endDate}) to status: ${body.status}.`\n  }\n}];"
+      },
+      "id": "verify-hmac",
+      "name": "Verify HMAC & Minimize Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "notifications@lendloop.local",
+        "toEmail": "={{ $json.recipientEmail }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.message }}",
+        "options": {}
+      },
+      "id": "send-notification",
+      "name": "Send User Notification",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [720, 300],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_N8N_SMTP_CREDENTIAL_ID",
+          "name": "LendLoop SMTP (configure in n8n Credentials)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"ok\": true, \"eventType\": \"{{ $('Verify HMAC & Minimize Payload').item.json.eventType }}\"}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-ok",
+      "name": "Respond 200 OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [960, 300]
+    }
+  ],
+  "connections": {
+    "Borrow Request Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify HMAC & Minimize Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify HMAC & Minimize Payload": {
+      "main": [
+        [
+          {
+            "node": "Send User Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send User Notification": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "LendLoop - 03 Error Handler"
+  },
+  "active": false
+}
