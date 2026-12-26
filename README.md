@@ -1,8 +1,20 @@
+<p align="center">
+  <img src="./assets/hero-banner.svg" alt="LendLoop — Privacy-First Tool Lending with Convex RBAC & HMAC n8n" width="100%" />
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js-15-09090b?style=flat-square&labelColor=09090b&color=27272a" alt="Next.js 15" />
+  <img src="https://img.shields.io/badge/Convex-RBAC-09090b?style=flat-square&labelColor=09090b&color=27272a" alt="Convex" />
+  <img src="https://img.shields.io/badge/Webhooks-HMAC--SHA256-09090b?style=flat-square&labelColor=09090b&color=22c55e" alt="HMAC-SHA256" />
+  <img src="https://img.shields.io/badge/Tests-7%2F7%20Vitest-09090b?style=flat-square&labelColor=09090b&color=22c55e" alt="7/7 Vitest" />
+  <a href="https://intitech.dev/work/lendloop.html"><img src="https://img.shields.io/badge/Case%20Study-INTITECH-09090b?style=flat-square&labelColor=09090b&color=27272a" alt="Case Study" /></a>
+</p>
+
 # LendLoop
 
 **Borrow what you need. Lend what you don't.**
 
-LendLoop is a neighborhood tool-lending board with automated request notifications and daily overdue loan reminders, built with **Next.js (App Router)**, **TypeScript**, **Clerk**, **Convex**, and **n8n**.
+LendLoop is a neighborhood tool-lending board with automated request notifications and daily overdue loan reminders, built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**, **Clerk**, **Convex**, and **n8n**.
 
 ---
 
