@@ -127,3 +127,8 @@ npm run build
 - **Audit Logging & Retention:** Persist immutable audit logs for admin actions (listing removals, Trusted Lender changes) and enforce a retention policy on notification logs to avoid storing PII longer than needed.
 - **Dead-Letter Queue & Alerting:** Route `03-error-handler` to Sentry/Datadog or an ops Slack channel with alerting on repeated webhook failures, and add a dead-letter table in Convex for failed outbound dispatches.
 - **Automated E2E & Contract Tests:** Add Playwright flows covering Clerk sign-in, RBAC negative tests (non-owner mutation rejection), and a live Convex-to-n8n webhook smoke test in CI.
+
+
+---
+
+Built by [INTITECH](https://intitech.dev/) · [github.com/intisor](https://github.com/intisor)
